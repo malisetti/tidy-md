@@ -1,0 +1,16 @@
+{
+  "name": "tidy-md",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "tidy-md": "node dist/cli.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "execa": "^8",
+    "typescript": "^5",
+    "vitest": "^1"
+  }
+}

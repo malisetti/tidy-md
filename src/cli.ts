@@ -25,13 +25,13 @@ function parseArgs(argv: string[]): CliOptions {
       if (next === undefined) {
         throw new Error("--width requires a numeric argument");
       }
-      width = Number(next);
+      width = parseWidth(next);
       index += 1;
       continue;
     }
 
     if (arg.startsWith("--width=")) {
-      width = Number(arg.slice("--width=".length));
+      width = parseWidth(arg.slice("--width=".length));
       continue;
     }
 
@@ -41,6 +41,15 @@ function parseArgs(argv: string[]): CliOptions {
   }
 
   return { width, inPlace, files };
+}
+
+function parseWidth(value: string): number {
+  const trimmed = value.trim();
+  const width = Number(trimmed);
+  if (trimmed.length === 0 || !Number.isFinite(width)) {
+    throw new Error("--width requires a numeric argument");
+  }
+  return width;
 }
 
 function formatMarkdown(text: string, width: number): string {
@@ -75,4 +84,10 @@ function main(argv: string[]): void {
   process.stdout.write(combined);
 }
 
-main(process.argv);
+try {
+  main(process.argv);
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(`tidy-md: ${message}`);
+  process.exit(1);
+}

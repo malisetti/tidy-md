@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, type ExecException } from "node:child_process";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,6 +16,22 @@ async function runCli(args: string[]): Promise<{ stdout: string; stderr: string 
     encoding: "utf8",
   });
   return { stdout, stderr };
+}
+
+async function runCliFailure(
+  args: string[],
+): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  try {
+    await runCli(args);
+  } catch (error) {
+    const execError = error as ExecException & { stdout: string; stderr: string };
+    return {
+      code: execError.code ?? null,
+      stdout: execError.stdout,
+      stderr: execError.stderr,
+    };
+  }
+  throw new Error("Expected CLI to fail");
 }
 
 describe("tidy-md CLI", () => {
@@ -46,5 +62,14 @@ describe("tidy-md CLI", () => {
     await writeFile(inputPath, `${longLine}\n`, "utf8");
     const { stdout } = await runCli(["--width", "20", inputPath]);
     expect(stdout).toContain("one two three four\n");
+  });
+
+  it("rejects non-numeric --width values without a stack trace", async () => {
+    const inputPath = join(tempDir, "invalid-width.md");
+    await writeFile(inputPath, "hello world\n", "utf8");
+    const result = await runCliFailure(["--width", "abc", inputPath]);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toBe("tidy-md: --width requires a numeric argument\n");
   });
 });
